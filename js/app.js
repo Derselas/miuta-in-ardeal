@@ -480,18 +480,20 @@ function switchTab(tab) {
 }
 
 function bindTabSwipes() {
-  const content = document.querySelector('.app-main');
+  const shell = document.getElementById('appShell');
   let start = null;
 
-  content.addEventListener('touchstart', event => {
+  shell.addEventListener('touchstart', event => {
     start = null;
-    if (event.touches.length !== 1 || event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (event.touches.length !== 1 ||
+        !event.target.closest('.app-main, .tabs-nav') ||
+        event.target.closest('input, textarea, select, [contenteditable]')) return;
 
     const touch = event.changedTouches[0];
     start = { id: touch.identifier, x: touch.clientX, y: touch.clientY, tab: state.activeTab };
   }, { passive: true });
 
-  content.addEventListener('touchmove', event => {
+  shell.addEventListener('touchmove', event => {
     if (!start) return;
     if (event.touches.length !== 1) {
       start = null;
@@ -501,10 +503,14 @@ function bindTabSwipes() {
     const touch = event.touches[0];
     const dx = Math.abs(touch.clientX - start.x);
     const dy = Math.abs(touch.clientY - start.y);
-    if (dy > 16 && dy >= dx) start = null;
-  }, { passive: true });
+    if (dy > 16 && dy >= dx) {
+      start = null;
+    } else if (dx >= 16 && dx >= dy * 1.5 && event.cancelable) {
+      event.preventDefault();
+    }
+  }, { passive: false });
 
-  content.addEventListener('touchend', event => {
+  shell.addEventListener('touchend', event => {
     const gesture = start;
     start = null;
     if (!gesture || gesture.tab !== state.activeTab || event.touches.length) return;
@@ -514,13 +520,13 @@ function bindTabSwipes() {
 
     const dx = touch.clientX - gesture.x;
     const dy = touch.clientY - gesture.y;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
 
     const nextTab = TAB_ORDER[TAB_ORDER.indexOf(gesture.tab) + (dx < 0 ? 1 : -1)];
     if (nextTab) switchTab(nextTab);
   }, { passive: true });
 
-  content.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+  shell.addEventListener('touchcancel', () => { start = null; }, { passive: true });
 }
 
 bindTabSwipes();
