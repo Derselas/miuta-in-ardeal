@@ -106,21 +106,6 @@
           <button type="button" class="btn-logout" onclick="handleLogout()" title="Schimbă grupul / Ieșire">🚪 Ieșire</button>
         </div>
       </div>
-
-      <nav class="tabs-nav" role="tablist">
-        <button type="button" class="tab-btn active" id="tab-btn-squad" onclick="switchTab('squad')">
-          <span>👥</span><span class="tab-label">Lot Jucători</span>
-        </button>
-        <button type="button" class="tab-btn" id="tab-btn-match" onclick="switchTab('match')">
-          <span>📋</span><span class="tab-label">Configurare Meci</span>
-        </button>
-        <button type="button" class="tab-btn" id="tab-btn-teams" onclick="switchTab('teams')">
-          <span>🏟️</span><span class="tab-label">Echipe &amp; Teren</span>
-        </button>
-        <button type="button" class="tab-btn" id="tab-btn-settings" onclick="switchTab('settings')">
-          <span>⚙️</span><span class="tab-label">Setări Ponderi</span>
-        </button>
-      </nav>
     </div>
   </header>
 
@@ -408,6 +393,21 @@
       <div id="weightsGrid" class="weights-grid"></div>
     </section>
   </main>
+
+  <nav class="tabs-nav" aria-label="Navigare principală">
+    <button type="button" class="tab-btn active" id="tab-btn-squad" aria-current="true" aria-controls="tab-squad" onclick="switchTab('squad')">
+      <span class="tab-icon" aria-hidden="true">👥</span><span>Lot</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-btn-match" aria-controls="tab-match" onclick="switchTab('match')">
+      <span class="tab-icon" aria-hidden="true">📋</span><span>Meci</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-btn-teams" aria-controls="tab-teams" onclick="switchTab('teams')">
+      <span class="tab-icon" aria-hidden="true">🏟️</span><span>Echipe</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-btn-settings" aria-controls="tab-settings" onclick="switchTab('settings')">
+      <span class="tab-icon" aria-hidden="true">⚙️</span><span>Setări</span>
+    </button>
+  </nav>
 
   <!-- ===================================================================== -->
   <!-- MODAL ADĂUGARE / EDITARE JUCĂTOR                                      -->

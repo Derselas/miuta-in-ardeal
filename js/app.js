@@ -466,14 +466,64 @@ function initFirebaseSync() {
 // =====================================================================
 // 6. NAVIGARE TAB-URI
 // =====================================================================
+const TAB_ORDER = ['squad', 'match', 'teams', 'settings'];
+
 function switchTab(tab) {
   state.activeTab = tab;
-  ['squad', 'match', 'teams', 'settings'].forEach(t => {
+  TAB_ORDER.forEach(t => {
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
-    document.getElementById('tab-btn-' + t).classList.toggle('active', t === tab);
+    const button = document.getElementById('tab-btn-' + t);
+    button.classList.toggle('active', t === tab);
+    button.setAttribute('aria-current', String(t === tab));
   });
   renderActiveTab();
 }
+
+function bindTabSwipes() {
+  const content = document.querySelector('.app-main');
+  let start = null;
+
+  content.addEventListener('touchstart', event => {
+    start = null;
+    if (event.touches.length !== 1 || event.target.closest('input, textarea, select, [contenteditable]')) return;
+
+    const touch = event.changedTouches[0];
+    start = { id: touch.identifier, x: touch.clientX, y: touch.clientY, tab: state.activeTab };
+  }, { passive: true });
+
+  content.addEventListener('touchmove', event => {
+    if (!start) return;
+    if (event.touches.length !== 1) {
+      start = null;
+      return;
+    }
+
+    const touch = event.touches[0];
+    const dx = Math.abs(touch.clientX - start.x);
+    const dy = Math.abs(touch.clientY - start.y);
+    if (dy > 16 && dy >= dx) start = null;
+  }, { passive: true });
+
+  content.addEventListener('touchend', event => {
+    const gesture = start;
+    start = null;
+    if (!gesture || gesture.tab !== state.activeTab || event.touches.length) return;
+
+    const touch = event.changedTouches[0];
+    if (touch.identifier !== gesture.id) return;
+
+    const dx = touch.clientX - gesture.x;
+    const dy = touch.clientY - gesture.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+
+    const nextTab = TAB_ORDER[TAB_ORDER.indexOf(gesture.tab) + (dx < 0 ? 1 : -1)];
+    if (nextTab) switchTab(nextTab);
+  }, { passive: true });
+
+  content.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+}
+
+bindTabSwipes();
 
 // =====================================================================
 // 7. TAB 1: LOT JUCĂTORI (CRUD + BACKUP)
