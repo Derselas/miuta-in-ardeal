@@ -92,6 +92,7 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
+  touch-action: pan-x pan-y;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
@@ -235,7 +236,7 @@ input[type="range"] {
   left: 0;
   right: 0;
   bottom: 0;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
   z-index: 40;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 112px));
@@ -283,7 +284,7 @@ input[type="range"] {
   max-width: 1120px;
   margin: 0 auto;
   padding: 16px 14px calc(82px + env(safe-area-inset-bottom, 0px));
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
 }
 
 /* CARDURI & BUTOANE COMUNE */
