@@ -1,0 +1,11 @@
+{
+  "name": "Miuta in Ardeal",
+  "short_name": "Miuta",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "icons": [
+    { "src": "icons/miuta-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/miuta-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
