@@ -467,9 +467,13 @@ function initFirebaseSync() {
 // 6. NAVIGARE TAB-URI
 // =====================================================================
 const TAB_ORDER = ['squad', 'match', 'teams', 'settings'];
+let tabTransition;
 
 function switchTab(tab) {
+  const direction = Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(state.activeTab));
+  tabTransition?.cancel();
   state.activeTab = tab;
+  const panel = document.getElementById('tab-' + tab);
   TAB_ORDER.forEach(t => {
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
     const button = document.getElementById('tab-btn-' + t);
@@ -477,6 +481,13 @@ function switchTab(tab) {
     button.setAttribute('aria-current', String(t === tab));
   });
   renderActiveTab();
+
+  if (direction && panel?.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    tabTransition = panel.animate([
+      { transform: `translateX(${direction * 38}px) scale(0.975)`, opacity: 0.55 },
+      { transform: 'translateX(0) scale(1)', opacity: 1 },
+    ], { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
 }
 
 function bindTabSwipes() {
