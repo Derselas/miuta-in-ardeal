@@ -104,11 +104,20 @@
         <div class="header-right">
           <div id="syncBadge" class="sync-badge offline" title="Status sincronizare baza de date">🟡 Local (Offline)</div>
           <div id="headerStats" class="header-pill">Lot: 0 jucători</div>
-          <button type="button" class="btn-theme" onclick="copyGroupLink()" title="Copiază link-ul direct al grupului">🔗 Link grup</button>
-          <button type="button" class="btn-theme" data-theme-toggle onclick="toggleTheme()" title="Schimbă tema Light / Dark">☀️ Light</button>
-          <button type="button" class="btn-logout" onclick="handleLogout()" title="Schimbă grupul / Ieșire">🚪 Ieșire</button>
+          <div class="header-menu-wrap">
+            <button type="button" id="headerMenuBtn" class="menu-btn" onclick="toggleHeaderMenu(event)" aria-label="Meniu" aria-haspopup="true" aria-expanded="false">
+              <span class="menu-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
+            <div id="headerMenu" class="header-menu hidden" role="menu">
+              <button type="button" class="menu-item" role="menuitem" onclick="copyGroupLink()"><span class="menu-ico">🔗</span><span>Copiază link-ul grupului</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-theme-toggle onclick="toggleTheme()" title="Schimbă tema Light / Dark">☀️ Light</button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item danger" role="menuitem" onclick="handleLogout()"><span class="menu-ico">🚪</span><span>Schimbă grupul / Ieșire</span></button>
+            </div>
+          </div>
         </div>
       </div>
+
     </div>
   </header>
 
@@ -264,13 +273,13 @@
     <!-- TAB 3: ECHIPE & TEREN                                               -->
     <!-- =================================================================== -->
     <section id="tab-teams" class="hidden stack-md">
-      <div id="teamsEmpty" class="card" style="text-align:center; padding:36px 20px;">
-        <div style="font-size:2.4rem; margin-bottom:8px;">🏟️</div>
+      <div id="teamsEmpty" class="card empty-state">
+        <div class="empty-ico">🏟️</div>
         <div class="section-title">Nu ai generat încă echipele</div>
-        <p class="section-sub" style="max-width:420px; margin:6px auto 16px;">
-          Intră în tab-ul <strong>Configurare Meci</strong>, bifează jucătorii prezenți, alege tactica și apasă pe generare.
+        <p class="section-sub">
+          Intră în tab-ul <strong>Meci</strong>, bifează jucătorii prezenți, alege tactica și apasă pe generare.
         </p>
-        <button type="button" class="btn btn-primary" onclick="switchTab('match')">Mergi la Configurare Meci</button>
+        <button type="button" class="btn btn-primary" onclick="switchTab('match')">Mergi la Meci</button>
       </div>
 
       <div id="teamsContent" class="hidden stack-md">
@@ -291,7 +300,7 @@
             </div>
           </div>
 
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <div class="actions-row">
             <button type="button" class="btn btn-secondary" onclick="generateTeams()">🔄 Regenerează</button>
             <button type="button" class="btn btn-primary" onclick="copyWhatsApp()">📋 Copiază pentru WhatsApp</button>
           </div>
@@ -335,7 +344,7 @@
           <div class="card stack-sm">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div class="section-title">🏟️ Așezare pe Teren</div>
-              <span style="font-size:0.74rem; color:var(--text-muted);">Sus: Albastru • Jos: Roșu</span>
+              <span class="pitch-legend"><i class="dot a"></i>Albastru sus <i class="dot b"></i>Roșu jos</span>
             </div>
             <div class="pitch">
               <svg class="pitch-lines" viewBox="0 0 400 600" preserveAspectRatio="none">
@@ -397,6 +406,7 @@
     </section>
   </main>
 
+  <!-- NAVIGARE (bară jos pe telefon, tab-uri sus pe ecran mare) -->
   <nav class="tabs-nav" aria-label="Navigare principală">
     <button type="button" class="tab-btn active" id="tab-btn-squad" aria-current="true" aria-controls="tab-squad" onclick="switchTab('squad')">
       <span class="tab-icon" aria-hidden="true">👥</span><span>Lot</span>

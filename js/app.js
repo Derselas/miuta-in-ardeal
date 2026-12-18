@@ -375,7 +375,12 @@ function renderActiveTab() {
 function showToast(msg, type) {
   const cont = document.getElementById('toastContainer');
   if (!cont) return;
+  // Fără mesaje identice duplicate și cel mult 2 notificări vizibile
+  Array.from(cont.children).forEach(c => { if (c.dataset.msg === msg) c.remove(); });
+  while (cont.children.length >= 2) cont.firstElementChild.remove();
   const el = document.createElement('div');
+  el.dataset.msg = msg;
+  el.setAttribute('role', type === 'err' ? 'alert' : 'status');
   el.className = 'toast' + (type === 'warn' ? ' warn' : type === 'err' ? ' err' : '');
   const ico = type === 'err' ? '⚠️' : type === 'warn' ? 'ℹ️' : '✅';
   el.innerHTML = '<span>' + ico + '</span><span>' + esc(msg) + '</span>';
@@ -553,7 +558,15 @@ function renderSquad() {
     .sort((a, b) => getGeneralOvr(b) - getGeneralOvr(a));
 
   if (list.length === 0) {
-    grid.innerHTML = '<div class="card" style="grid-column:1/-1; text-align:center; color:var(--text-muted);">Nu a fost găsit niciun jucător. Apasă pe <strong>＋ Adaugă Jucător</strong>.</div>';
+    const searching = q.length > 0;
+    grid.innerHTML = '<div class="card empty-state" style="grid-column:1/-1;">' +
+      '<div class="empty-ico">' + (searching ? '🔍' : '👥') + '</div>' +
+      '<div class="section-title">' + (searching ? 'Niciun jucător găsit' : 'Lotul e gol') + '</div>' +
+      '<p class="section-sub">' + (searching
+        ? 'Nu există niciun jucător care să conțină „' + esc(q) + '”. Încearcă alt nume.'
+        : 'Adaugă primii jucători ca să poți forma echipe.') + '</p>' +
+      (searching ? '' : '<button type="button" class="btn btn-primary" onclick="openPlayerModal()">＋ Adaugă Jucător</button>') +
+      '</div>';
     return;
   }
 
@@ -809,7 +822,7 @@ function renderMatchTab() {
   const sorted = state.players.slice().sort((a, b) => a.name.localeCompare(b.name, 'ro'));
 
   if (sorted.length === 0) {
-    listEl.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted);">Nu există jucători în lot.</div>';
+    listEl.innerHTML = '<div class="empty-state compact"><div class="empty-ico">👥</div><p class="section-sub">Nu există jucători în lot. Adaugă-i din tab-ul <strong>Jucători</strong>.</p></div>';
   } else {
     listEl.innerHTML = sorted.map(p => {
       const isSel = state.presentIds.has(p.id);
@@ -1060,6 +1073,7 @@ function generateTeams() {
   };
 
   state.swapSel = null;
+  animateNextPitch = true;
   persistState();
   switchTab('teams');
   showToast('Echipele echilibrate au fost generate și salvate!');
@@ -1183,6 +1197,8 @@ function cancelSwap() {
   renderTeamsTab();
 }
 
+let animateNextPitch = false;
+
 function renderPitch() {
   const g = state.lastMatch;
   const fmt = g.format || state.matchFormat;
@@ -1198,7 +1214,7 @@ function renderPitch() {
         const sel = state.swapSel && state.swapSel.team === teamKey && state.swapSel.idx === x.i;
         const circleCls = x.e.pos === 'GK' ? 'gk' : cls;
         return (
-          '<button type="button" class="pitch-node' + (dense ? ' compact' : '') + (sel ? ' swap-selected' : '') + '" onclick="onSwapClick(\'' + teamKey + '\',' + x.i + ')">' +
+          '<button type="button" class="pitch-node' + (dense ? ' compact' : '') + (sel ? ' swap-selected' : '') + '" style="--i:' + x.i + '" onclick="onSwapClick(\'' + teamKey + '\',' + x.i + ')">' +
             '<div class="pitch-circle ' + circleCls + '">' + x.e.eff.toFixed(1) + '</div>' +
             '<span class="pitch-name">' + esc(x.e.player.name) + '</span>' +
           '</button>'
@@ -1207,6 +1223,11 @@ function renderPitch() {
     }).join('');
   }
 
+  const pitchEl = document.querySelector('.pitch');
+  if (pitchEl) {
+    pitchEl.classList.toggle('pop', animateNextPitch);
+    animateNextPitch = false;
+  }
   document.getElementById('pitchTeamA').innerHTML = buildHalf('A', g.teamA, ['GK', 'DEF', 'MID', 'ATT']);
   document.getElementById('pitchTeamB').innerHTML = buildHalf('B', g.teamB, ['ATT', 'MID', 'DEF', 'GK']);
 }
@@ -1874,6 +1895,34 @@ function initApp(initialCloudData) {
 }
 
 // =====================================================================
+// MENIUL DIN ANTET (⋯): link grup, temă, ieșire
+// =====================================================================
+function setHeaderMenu(open) {
+  const menu = document.getElementById('headerMenu');
+  const btn = document.getElementById('headerMenuBtn');
+  if (!menu || !btn) return;
+  menu.classList.toggle('hidden', !open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function toggleHeaderMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('headerMenu');
+  setHeaderMenu(menu ? menu.classList.contains('hidden') : false);
+}
+
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('headerMenu');
+  if (!menu || menu.classList.contains('hidden')) return;
+  // click pe o opțiune sau în afara meniului -> se închide
+  if (e.target.closest('.menu-item') || !e.target.closest('.header-menu-wrap')) setHeaderMenu(false);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') setHeaderMenu(false);
+});
+
+// =====================================================================
 // 14. TEMĂ LIGHT / DARK (CU SALVARE ÎN LOCALSTORAGE)
 // =====================================================================
 const THEME_STORAGE_KEY = 'fotbal_manager_theme_v1';
@@ -1881,8 +1930,14 @@ const THEME_STORAGE_KEY = 'fotbal_manager_theme_v1';
 function applyTheme(theme) {
   const t = theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', t);
+  const ico = t === 'light' ? '🌙' : '☀️';
+  const label = t === 'light' ? 'Dark' : 'Light';
   document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
-    btn.textContent = t === 'light' ? '🌙 Dark' : '☀️ Light';
+    if (btn.classList.contains('menu-item')) {
+      btn.innerHTML = '<span class="menu-ico">' + ico + '</span><span>Tema ' + label + '</span>';
+    } else {
+      btn.textContent = ico + ' ' + label;
+    }
   });
 }
 
@@ -1954,6 +2009,7 @@ window.copyWhatsApp = copyWhatsApp;
 window.onWeightChange = onWeightChange;
 window.confirmResetWeights = confirmResetWeights;
 window.closeConfirm = closeConfirm;
+window.toggleHeaderMenu = toggleHeaderMenu;
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', bootApp);
