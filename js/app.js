@@ -471,14 +471,81 @@ function initFirebaseSync() {
 // =====================================================================
 // 6. NAVIGARE TAB-URI
 // =====================================================================
+const TAB_ORDER = ['squad', 'match', 'teams', 'settings'];
+let tabTransition;
+
 function switchTab(tab) {
+  const direction = Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(state.activeTab));
+  tabTransition?.cancel();
   state.activeTab = tab;
-  ['squad', 'match', 'teams', 'settings'].forEach(t => {
+  const panel = document.getElementById('tab-' + tab);
+  TAB_ORDER.forEach(t => {
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
-    document.getElementById('tab-btn-' + t).classList.toggle('active', t === tab);
+    const button = document.getElementById('tab-btn-' + t);
+    button.classList.toggle('active', t === tab);
+    button.setAttribute('aria-current', String(t === tab));
   });
   renderActiveTab();
+
+  if (direction && panel?.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    tabTransition = panel.animate([
+      { transform: `translateX(${direction * 38}px) scale(0.975)`, opacity: 0.55 },
+      { transform: 'translateX(0) scale(1)', opacity: 1 },
+    ], { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
 }
+
+function bindTabSwipes() {
+  const shell = document.getElementById('appShell');
+  let start = null;
+
+  shell.addEventListener('touchstart', event => {
+    start = null;
+    if (event.touches.length !== 1 ||
+        !event.target.closest('.app-main, .tabs-nav') ||
+        event.target.closest('input, textarea, select, [contenteditable]')) return;
+
+    const touch = event.changedTouches[0];
+    start = { id: touch.identifier, x: touch.clientX, y: touch.clientY, tab: state.activeTab };
+  }, { passive: true });
+
+  shell.addEventListener('touchmove', event => {
+    if (!start) return;
+    if (event.touches.length !== 1) {
+      start = null;
+      return;
+    }
+
+    const touch = event.touches[0];
+    const dx = Math.abs(touch.clientX - start.x);
+    const dy = Math.abs(touch.clientY - start.y);
+    if (dy > 16 && dy >= dx) {
+      start = null;
+    } else if (dx >= 16 && dx >= dy * 1.5 && event.cancelable) {
+      event.preventDefault();
+    }
+  }, { passive: false });
+
+  shell.addEventListener('touchend', event => {
+    const gesture = start;
+    start = null;
+    if (!gesture || gesture.tab !== state.activeTab || event.touches.length) return;
+
+    const touch = event.changedTouches[0];
+    if (touch.identifier !== gesture.id) return;
+
+    const dx = touch.clientX - gesture.x;
+    const dy = touch.clientY - gesture.y;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+
+    const nextTab = TAB_ORDER[TAB_ORDER.indexOf(gesture.tab) + (dx < 0 ? 1 : -1)];
+    if (nextTab) switchTab(nextTab);
+  }, { passive: true });
+
+  shell.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+}
+
+bindTabSwipes();
 
 // =====================================================================
 // 7. TAB 1: LOT JUCĂTORI (CRUD + BACKUP)
